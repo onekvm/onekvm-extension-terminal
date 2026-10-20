@@ -1,0 +1,148 @@
+{
+  "manifest_version": 1,
+  "id": "terminal",
+  "i18n": {
+    "default": {
+      "name": "Terminal",
+      "description": "Open a shell on this OneKVM device."
+    },
+    "zh": {
+      "name": "终端",
+      "description": "在这台 OneKVM 设备上打开 Shell。"
+    },
+    "zh-TW": {
+      "name": "終端機",
+      "description": "在這台 OneKVM 裝置上開啟 Shell。"
+    }
+  },
+  "version": "@VERSION@",
+  "api_version": 2,
+  "architecture": "@ARCH@",
+  "kind": "service",
+  "author": "OneKVM",
+  "homepage": "https://github.com/onekvm/onekvm-extension-terminal",
+  "entrypoint": "bin/onekvm-terminal",
+  "permissions": ["host-unrestricted"],
+  "capabilities": [],
+  "services": [
+    {
+      "id": "terminal",
+      "i18n": {
+        "default": {
+          "name": "Terminal",
+          "description": "Authenticated WebSocket PTY service."
+        },
+        "zh": {
+          "name": "终端",
+          "description": "受登录会话保护的 WebSocket PTY 服务。"
+        },
+        "zh-TW": {
+          "name": "終端機",
+          "description": "受登入工作階段保護的 WebSocket PTY 服務。"
+        }
+      }
+    }
+  ],
+  "icon": {"source": "lucide", "name": "square-terminal"},
+  "page": {
+    "title": "Terminal",
+    "renderer": "vue",
+    "entrypoint": "web/page.js",
+    "icon": {"source": "lucide", "name": "square-terminal"}
+  },
+  "toolbox": {
+    "items": [
+      {
+        "id": "terminal",
+        "title": "Terminal",
+        "subtitle": "Device terminal",
+        "i18n": {
+          "zh": {"title": "终端", "subtitle": "设备终端"},
+          "zh-TW": {"title": "終端機", "subtitle": "裝置終端機"}
+        },
+        "icon": {"source": "lucide", "name": "square-terminal"},
+        "order": 20,
+        "presentation": "window",
+        "layout": "edge-to-edge",
+        "size": {"width": 820, "height": 560},
+        "view": {
+          "renderer": "vue",
+          "entrypoint": "web/terminal-tool.js"
+        }
+      }
+    ]
+  },
+  "controller": {
+    "runtime": "executable",
+    "entrypoint": "bin/onekvm-terminal",
+    "arguments": ["--controller"],
+    "timeout_seconds": 5
+  },
+  "routes": [
+    {"path": "terminal", "backend": "unix", "socket": "terminal.sock", "auth": "session"}
+  ],
+  "methods": {},
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["run_as_root", "theme", "custom_theme"],
+    "properties": {
+      "run_as_root": {
+        "type": "boolean",
+        "title": "Run shell as root",
+        "default": false,
+        "i18n": {
+          "default": "Run shell as root",
+          "zh": "以 root 身份运行 Shell",
+          "zh-TW": "以 root 身分執行 Shell"
+        }
+      },
+      "theme": {
+        "type": "string",
+        "title": "Terminal theme",
+        "default": "classic",
+        "enum": ["classic", "one-dark", "solarized-dark", "dracula", "custom"],
+        "i18n": {
+          "default": "Terminal theme",
+          "zh": "终端主题",
+          "zh-TW": "終端機主題"
+        }
+      },
+      "custom_theme": {
+        "type": "string",
+        "title": "Custom terminal palette",
+        "maxLength": 1024,
+        "default": "{\"background\":\"#000000\",\"foreground\":\"#FFFFFF\",\"cursor\":\"#FFFFFF\",\"selectionBackground\":\"#404040\",\"black\":\"#0C0C0C\",\"red\":\"#C50F1F\",\"green\":\"#13A10E\",\"yellow\":\"#C19C00\",\"blue\":\"#0037DA\",\"magenta\":\"#881798\",\"cyan\":\"#3A96DD\",\"white\":\"#CCCCCC\",\"brightBlack\":\"#767676\",\"brightRed\":\"#E74856\",\"brightGreen\":\"#16C60C\",\"brightYellow\":\"#F9F1A5\",\"brightBlue\":\"#3B78FF\",\"brightMagenta\":\"#B4009E\",\"brightCyan\":\"#61D6D6\",\"brightWhite\":\"#F2F2F2\"}",
+        "i18n": {
+          "default": "Custom terminal palette",
+          "zh": "自定义终端配色",
+          "zh-TW": "自訂終端機配色"
+        }
+      },
+      "theme_color": {
+        "type": "string",
+        "title": "Legacy terminal theme color",
+        "maxLength": 7,
+        "default": "#8DE1C1",
+        "readOnly": true,
+        "i18n": {
+          "default": "Legacy terminal theme color",
+          "zh": "旧版终端主题颜色",
+          "zh-TW": "舊版終端機主題顏色"
+        }
+      }
+    }
+  },
+  "secret_fields": [],
+  "resource_limits": {
+    "memory_max": "",
+    "cpu_quota": "",
+    "tasks_max": 0,
+    "limit_nofile": 0
+  },
+  "healthcheck": {
+    "type": "exec",
+    "command": ["bin/onekvm-terminal", "--health"],
+    "timeout_seconds": 5
+  }
+}
