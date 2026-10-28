@@ -30,15 +30,15 @@
       "i18n": {
         "default": {
           "name": "Terminal",
-          "description": "Authenticated WebSocket PTY service."
+          "description": "Open a shell in the browser on this device."
         },
         "zh": {
           "name": "终端",
-          "description": "受登录会话保护的 WebSocket PTY 服务。"
+          "description": "在浏览器里打开本机命令行。"
         },
         "zh-TW": {
           "name": "終端機",
-          "description": "受登入工作階段保護的 WebSocket PTY 服務。"
+          "description": "在瀏覽器裡打開本機命令列。"
         }
       }
     }
