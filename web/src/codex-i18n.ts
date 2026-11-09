@@ -10,7 +10,7 @@ export const t = runtime.i18n.createTranslator({
     newSession: 'New session',
     closeHint: 'Closing this window ends the session.',
     open: 'Open Codex',
-    accountHint: 'Sign in or enter your API key in Codex. Login and history are saved for the codex user.',
+    accountHint: 'Sign in or enter your API key in Codex. Credentials, configuration and history are saved in the codex user directory.',
     mcpHint: 'The local OneKVM MCP tools are connected automatically. One session can run at a time.',
   },
   zh: {
@@ -22,8 +22,8 @@ export const t = runtime.i18n.createTranslator({
     newSession: '新建会话',
     closeHint: '关闭窗口会结束本次会话。',
     open: '打开 Codex',
-    accountHint: '在 Codex 中登录或输入 API Key，登录信息和历史记录保存在 codex 用户下。',
-    mcpHint: '自动接入本机 OneKVM MCP 工具，同时可运行一个会话。',
+    accountHint: '在 Codex 中登录或输入 API Key，凭据、配置和历史记录保存在 codex 用户目录中。',
+    mcpHint: '自动接入本机 OneKVM MCP 工具；每次只能运行一个会话。',
   },
   'zh-TW': {
     connecting: '正在啟動 Codex…',
@@ -34,7 +34,7 @@ export const t = runtime.i18n.createTranslator({
     newSession: '新工作階段',
     closeHint: '關閉視窗會結束本次工作階段。',
     open: '開啟 Codex',
-    accountHint: '在 Codex 中登入或輸入 API Key，登入資訊和歷史記錄儲存在 codex 使用者下。',
-    mcpHint: '自動接入本機 OneKVM MCP 工具，同時可執行一個工作階段。',
+    accountHint: '在 Codex 中登入或輸入 API Key，憑據、設定和歷史記錄儲存在 codex 使用者目錄中。',
+    mcpHint: '自動接入本機 OneKVM MCP 工具；每次只能執行一個工作階段。',
   },
 })
