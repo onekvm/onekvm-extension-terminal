@@ -32,6 +32,7 @@ export interface XTermInstance {
   loadAddon: (addon: XTermFitAddon) => void
   open: (element: HTMLElement) => void
   focus: () => void
+  reset: () => void
   write: (data: string | Uint8Array) => void
   writeln: (data: string) => void
   onData: (listener: (data: string) => void) => Disposable

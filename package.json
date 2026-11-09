@@ -1,10 +1,10 @@
 {
   "name": "onekvm-extension-terminal",
   "private": true,
-  "version": "0.1.8",
+  "version": "0.1.9",
   "type": "module",
   "scripts": {
-    "build:web": "vue-tsc --noEmit && vite build --mode page && vite build --mode toolbox",
+    "build:web": "vue-tsc --noEmit && vite build --mode page && vite build --mode toolbox && vite build --mode codex && vite build --mode codex-page",
     "check:web": "vue-tsc --noEmit"
   },
   "devDependencies": {

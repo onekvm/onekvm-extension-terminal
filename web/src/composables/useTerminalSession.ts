@@ -4,10 +4,17 @@ import { t } from '../i18n'
 import { runtime, type TerminalHost, type XTermFitAddon, type XTermInstance } from '../runtime'
 import type { TerminalThemeColors } from '../themes'
 
-type SessionState = 'connecting' | 'connected' | 'disconnected' | 'unavailable'
+type SessionState = 'connecting' | 'connected' | 'disconnected' | 'unavailable' | 'busy'
 
-function websocketURL(cols: number, rows: number): string {
-  const url = new URL('/api/plugins/terminal/terminal', window.location.origin)
+interface SessionOptions {
+  endpoint?: string
+  reconnect?: boolean
+  resetOnConnect?: boolean
+  translate?: (key: string) => string
+}
+
+function websocketURL(endpoint: string, cols: number, rows: number): string {
+  const url = new URL(endpoint, window.location.origin)
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
   url.searchParams.set('cols', String(cols))
   url.searchParams.set('rows', String(rows))
@@ -18,12 +25,16 @@ export function useTerminalSession(
   element: Readonly<Ref<HTMLElement | null>>,
   host: TerminalHost,
   theme: Readonly<Ref<TerminalThemeColors>>,
+  options: SessionOptions = {},
 ) {
+  const translate = options.translate ?? t
   const state = shallowRef<SessionState>('connecting')
   const stateLabel = computed(() => {
-    if (state.value === 'connecting') return t('connecting')
-    if (state.value === 'unavailable') return t('unavailable')
-    return t('disconnected')
+    if (state.value === 'connected') return translate('connected')
+    if (state.value === 'connecting') return translate('connecting')
+    if (state.value === 'unavailable') return translate('unavailable')
+    if (state.value === 'busy') return translate('busy')
+    return translate('disconnected')
   })
 
   let active = true
@@ -64,7 +75,7 @@ export function useTerminalSession(
 
   function scheduleReconnect(): void {
     clearReconnect()
-    if (!active || host.extension.value.enabled === false) return
+    if (!active || options.reconnect === false || host.extension.value.enabled === false) return
     reconnectTimer = window.setTimeout(() => {
       reconnectTimer = null
       connect()
@@ -74,8 +85,11 @@ export function useTerminalSession(
   function connect(): void {
     if (!active || !terminal || host.extension.value.enabled === false) return
     closeSocket()
+    if (options.resetOnConnect) terminal.reset()
     state.value = 'connecting'
-    const current = new WebSocket(websocketURL(terminal.cols || 80, terminal.rows || 24))
+    const current = new WebSocket(websocketURL(
+      options.endpoint ?? '/api/plugins/terminal/terminal', terminal.cols || 80, terminal.rows || 24,
+    ))
     current.binaryType = 'arraybuffer'
     socket = current
     current.addEventListener('open', () => {
@@ -91,10 +105,10 @@ export function useTerminalSession(
     current.addEventListener('error', () => {
       if (socket === current) state.value = 'disconnected'
     })
-    current.addEventListener('close', () => {
+    current.addEventListener('close', (event) => {
       if (socket !== current) return
       socket = null
-      state.value = 'disconnected'
+      state.value = event.code === 1013 ? 'busy' : 'disconnected'
       scheduleReconnect()
     })
   }
@@ -164,5 +178,5 @@ export function useTerminalSession(
     fitAddon = null
   })
 
-  return { focusTerminal, state, stateLabel }
+  return { connect, focusTerminal, state, stateLabel }
 }

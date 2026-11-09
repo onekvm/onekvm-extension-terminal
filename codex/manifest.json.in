@@ -1,0 +1,132 @@
+{
+  "manifest_version": 1,
+  "id": "codex",
+  "i18n": {
+    "default": {
+      "name": "Codex",
+      "description": "Open Codex as the codex user with local OneKVM MCP tools."
+    },
+    "zh": {
+      "name": "Codex",
+      "description": "以 codex 用户打开 Codex，使用本机 OneKVM MCP 工具。"
+    },
+    "zh-TW": {
+      "name": "Codex",
+      "description": "以 codex 使用者開啟 Codex，使用本機 OneKVM MCP 工具。"
+    }
+  },
+  "version": "@VERSION@",
+  "api_version": 2,
+  "architecture": "@ARCH@",
+  "kind": "service",
+  "author": "OneKVM",
+  "homepage": "https://github.com/onekvm/onekvm-extension-terminal",
+  "entrypoint": "bin/onekvm-codex",
+  "permissions": [
+    "host-unrestricted"
+  ],
+  "capabilities": [],
+  "services": [
+    {
+      "id": "codex",
+      "i18n": {
+        "default": {
+          "name": "Codex",
+          "description": "Open Codex on this device."
+        },
+        "zh": {
+          "name": "Codex",
+          "description": "在本机打开 Codex。"
+        },
+        "zh-TW": {
+          "name": "Codex",
+          "description": "在本機開啟 Codex。"
+        }
+      }
+    }
+  ],
+  "icon": {
+    "source": "lucide",
+    "name": "bot"
+  },
+  "page": {
+    "title": "Codex",
+    "renderer": "vue",
+    "entrypoint": "web/codex-page.js",
+    "icon": {
+      "source": "lucide",
+      "name": "bot"
+    }
+  },
+  "toolbox": {
+    "items": [
+      {
+        "id": "codex",
+        "title": "Codex",
+        "subtitle": "AI coding agent",
+        "i18n": {
+          "zh": {
+            "title": "Codex",
+            "subtitle": "AI 编程助手"
+          },
+          "zh-TW": {
+            "title": "Codex",
+            "subtitle": "AI 程式設計助手"
+          }
+        },
+        "icon": {
+          "source": "lucide",
+          "name": "bot"
+        },
+        "order": 21,
+        "presentation": "window",
+        "layout": "edge-to-edge",
+        "size": {
+          "width": 920,
+          "height": 640
+        },
+        "view": {
+          "renderer": "vue",
+          "entrypoint": "web/codex-tool.js"
+        }
+      }
+    ]
+  },
+  "controller": {
+    "runtime": "executable",
+    "entrypoint": "bin/onekvm-codex",
+    "arguments": [
+      "--controller"
+    ],
+    "timeout_seconds": 5
+  },
+  "routes": [
+    {
+      "path": "terminal",
+      "backend": "unix",
+      "socket": "codex.sock",
+      "auth": "session"
+    }
+  ],
+  "methods": {},
+  "settings_schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  },
+  "secret_fields": [],
+  "resource_limits": {
+    "memory_max": "",
+    "cpu_quota": "",
+    "tasks_max": 0,
+    "limit_nofile": 0
+  },
+  "healthcheck": {
+    "type": "exec",
+    "command": [
+      "bin/onekvm-codex",
+      "--health"
+    ],
+    "timeout_seconds": 5
+  }
+}

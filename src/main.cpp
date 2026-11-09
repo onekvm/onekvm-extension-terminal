@@ -5,6 +5,7 @@
 #include <pwd.h>
 #include <signal.h>
 #include <sys/ioctl.h>
+#include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -27,11 +28,16 @@
 
 namespace {
 
-constexpr const char *kSocketName = "terminal.sock";
+#ifdef ONEKVM_CODEX
+constexpr bool kCodex = true;
+#else
+constexpr bool kCodex = false;
+#endif
+constexpr const char *kSocketName = kCodex ? "codex.sock" : "terminal.sock";
 constexpr const char *kWsMagic = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 constexpr std::size_t kMaxHttp = 8192;
 constexpr std::size_t kMaxFrame = 64 * 1024;
-constexpr int kMaxSessions = 4;
+constexpr int kMaxSessions = kCodex ? 1 : 4;
 volatile sig_atomic_t g_running = 1;
 
 void OnStop(int) { g_running = 0; }
@@ -161,6 +167,8 @@ bool JsonStringArrayContains(std::string_view json, std::string_view key,
 }
 
 std::string EnsureAction(bool run_as_root) {
+  if (kCodex)
+    return R"({"type":"ensure","name":"codex","command":["bin/onekvm-codex","--serve"],"restart":"on-failure"})";
   std::ostringstream action;
   action
       << R"({"type":"ensure","name":"terminal","command":["bin/onekvm-terminal","--serve"],"environment":{"ONEKVM_TERMINAL_RUN_AS_ROOT":")"
@@ -190,7 +198,7 @@ int Controller() {
   }
   if (event == "config_changed") {
     std::cout << R"({"actions":[)";
-    if (JsonStringArrayContains(input, "changed_keys", "run_as_root"))
+    if (!kCodex && JsonStringArrayContains(input, "changed_keys", "run_as_root"))
       std::cout << R"({"type":"remove","name":"terminal"},)";
     std::cout << EnsureAction(run_as_root) << "]}\n";
     return 0;
@@ -481,7 +489,7 @@ void ApplyWinsize(int descriptor, int columns, int rows) {
 }
 
 int OpenPty(int columns, int rows) {
-  const int master = posix_openpt(O_RDWR | O_NOCTTY);
+  const int master = posix_openpt(O_RDWR | O_NOCTTY | O_CLOEXEC);
   if (master < 0)
     return -1;
   if (grantpt(master) != 0 || unlockpt(master) != 0) {
@@ -502,6 +510,40 @@ bool DropToExtensionUser() {
       setgid(account->pw_gid) != 0 || setuid(account->pw_uid) != 0)
     return false;
   return true;
+}
+
+// The host creates a root-owned launcher so we can use the existing codex
+// account and HOME. Drop the entire WebSocket server before accepting input;
+// neither a browser nor Codex ever controls a privileged shell.
+bool DropToCodex(const std::string &socket_path) {
+  const passwd *account = getpwnam("codex");
+  if (!account || account->pw_uid == 0 || !account->pw_dir[0])
+    return false;
+  const uid_t uid = account->pw_uid;
+  const gid_t gid = account->pw_gid;
+  const std::string home = account->pw_dir;
+  const group *extension_group = getgrnam("onekvm-extension");
+  if (!extension_group)
+    return false;
+  if (geteuid() == 0) {
+    if (chown(socket_path.c_str(), uid, extension_group->gr_gid) != 0 ||
+        initgroups("codex", gid) != 0 || setresgid(gid, gid, gid) != 0 ||
+        setresuid(uid, uid, uid) != 0)
+      return false;
+  }
+  if (getuid() != uid || geteuid() != uid ||
+      prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0)
+    return false;
+  // Do not inherit the host's tokens, provider keys, HOME or PATH.
+  if (clearenv() != 0 || chdir(home.c_str()) != 0)
+    return false;
+  umask(0077);
+  return setenv("HOME", home.c_str(), 1) == 0 &&
+         setenv("USER", "codex", 1) == 0 &&
+         setenv("LOGNAME", "codex", 1) == 0 &&
+         setenv("SHELL", "/bin/sh", 1) == 0 &&
+         setenv("PATH", "/usr/bin:/bin:/usr/sbin:/sbin", 1) == 0 &&
+         setenv("LANG", "C.UTF-8", 1) == 0;
 }
 
 pid_t SpawnShell(int master, bool run_as_root) {
@@ -532,6 +574,16 @@ pid_t SpawnShell(int master, bool run_as_root) {
   }
   setenv("TERM", "xterm-256color", 1);
   setenv("COLORTERM", "truecolor", 1);
+  if (kCodex) {
+    // Only this fixed executable and MCP transport are exposed. Keep Codex's
+    // normal interactive approval policy and its own account configuration.
+    execl("/usr/bin/codex", "codex", "--no-alt-screen",
+          "-c", "mcp_servers.onekvm.command=\"/usr/bin/onekvm-mcp-stdio\"",
+          "-c", "mcp_servers.onekvm.args=[]", static_cast<char *>(nullptr));
+    static constexpr char kMessage[] = "Cannot start Codex\r\n";
+    (void)write(STDERR_FILENO, kMessage, sizeof(kMessage) - 1);
+    _exit(127);
+  }
   if (run_as_root) {
     // Let the system login stack establish a real root login session. Besides
     // selecting root's home and shell, login is responsible for the MOTD and
@@ -570,15 +622,19 @@ void StopShell(pid_t child) {
   if (child <= 0)
     return;
   (void)kill(-child, SIGHUP);
+  bool reaped = false;
   for (int attempt = 0; attempt < 20; ++attempt) {
     int status = 0;
     const pid_t result = waitpid(child, &status, WNOHANG);
-    if (result == child || (result < 0 && errno == ECHILD))
-      return;
+    if (result == child || (result < 0 && errno == ECHILD)) {
+      reaped = true;
+      break;
+    }
     usleep(25000);
   }
   (void)kill(-child, SIGKILL);
-  (void)waitpid(child, nullptr, 0);
+  if (!reaped)
+    (void)waitpid(child, nullptr, 0);
 }
 
 bool ServeSession(int client, int columns, int rows, bool run_as_root) {
@@ -747,7 +803,7 @@ int RunServer() {
     std::cerr << "ONEKVM_EXTENSION_SOCKET is not set\n";
     return 1;
   }
-  const bool run_as_root = [] {
+  const bool run_as_root = !kCodex && [] {
     const char *value = std::getenv("ONEKVM_TERMINAL_RUN_AS_ROOT");
     return value != nullptr && std::string_view(value) == "1";
   }();
@@ -761,6 +817,12 @@ int RunServer() {
   if (listener < 0) {
     std::cerr << "cannot listen on " << path << ": " << std::strerror(errno)
               << '\n';
+    return 1;
+  }
+  if (kCodex && !DropToCodex(path)) {
+    std::cerr << "cannot initialize the codex account\n";
+    close(listener);
+    (void)unlink(path.c_str());
     return 1;
   }
   int sessions = 0;
@@ -779,8 +841,17 @@ int RunServer() {
     if (client < 0)
       continue;
     if (sessions >= kMaxSessions) {
-      (void)SendHttp(client, 503, "Service Unavailable",
-                     "too many terminal sessions\n");
+      if (kCodex) {
+        int columns = 80, rows = 24;
+        if (Handshake(client, columns, rows)) {
+          // 1013 lets the UI distinguish an occupied device from a lost link.
+          static constexpr char kBusy[] = "\x03\xf5" "Codex is already open";
+          (void)SendWsFrame(client, 8, kBusy, sizeof(kBusy) - 1);
+        }
+      } else {
+        (void)SendHttp(client, 503, "Service Unavailable",
+                       "too many terminal sessions\n");
+      }
       close(client);
       continue;
     }

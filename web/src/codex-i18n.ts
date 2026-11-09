@@ -1,0 +1,40 @@
+import { runtime } from './runtime'
+
+export const t = runtime.i18n.createTranslator({
+  default: {
+    connecting: 'Starting Codex…',
+    connected: 'Connected',
+    disconnected: 'Session ended. Start a new session to continue.',
+    unavailable: 'Terminal runtime is unavailable. Reload the page to retry.',
+    busy: 'Codex is open in another window. Close it before starting here.',
+    newSession: 'New session',
+    closeHint: 'Closing this window ends the session.',
+    open: 'Open Codex',
+    accountHint: 'Sign in or enter your API key in Codex. Login and history are saved for the codex user.',
+    mcpHint: 'The local OneKVM MCP tools are connected automatically. One session can run at a time.',
+  },
+  zh: {
+    connecting: '正在启动 Codex…',
+    connected: '已连接',
+    disconnected: '会话已结束，可新建会话继续。',
+    unavailable: '终端运行时不可用，请刷新页面重试。',
+    busy: 'Codex 已在其他窗口打开，请先关闭该窗口。',
+    newSession: '新建会话',
+    closeHint: '关闭窗口会结束本次会话。',
+    open: '打开 Codex',
+    accountHint: '在 Codex 中登录或输入 API Key，登录信息和历史记录保存在 codex 用户下。',
+    mcpHint: '自动接入本机 OneKVM MCP 工具，同时可运行一个会话。',
+  },
+  'zh-TW': {
+    connecting: '正在啟動 Codex…',
+    connected: '已連線',
+    disconnected: '工作階段已結束，可建立新工作階段繼續。',
+    unavailable: '終端機執行環境無法使用，請重新整理頁面再試。',
+    busy: 'Codex 已在其他視窗開啟，請先關閉該視窗。',
+    newSession: '新工作階段',
+    closeHint: '關閉視窗會結束本次工作階段。',
+    open: '開啟 Codex',
+    accountHint: '在 Codex 中登入或輸入 API Key，登入資訊和歷史記錄儲存在 codex 使用者下。',
+    mcpHint: '自動接入本機 OneKVM MCP 工具，同時可執行一個工作階段。',
+  },
+})
