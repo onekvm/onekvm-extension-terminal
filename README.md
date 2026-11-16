@@ -67,7 +67,8 @@ both browser entrypoints against the UI host's shared runtime contract.
 
 ### Terminal extension
 
-Build the browser entrypoints before packaging:
+`web/dist` is not committed. Build the browser entrypoints before packaging;
+the OE recipes build them from the same sources:
 
 ```sh
 npm ci

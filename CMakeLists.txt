@@ -29,10 +29,14 @@ set(ARCH "${ONEKVM_EXTENSION_ARCH}")
 configure_file(${MANIFEST} manifest.json @ONLY)
 
 install(TARGETS ${APP} RUNTIME DESTINATION bin)
+# `npm run build:web` writes the browser entrypoints here; package builds
+# point this at their own build of the same sources.
+set(ONEKVM_WEB_DIST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/web/dist" CACHE PATH
+    "Directory with the built browser entrypoints")
 if(ONEKVM_TERMINAL_APP STREQUAL "codex")
-  install(FILES web/dist/codex-tool.js web/dist/codex-page.js DESTINATION web)
+  install(FILES ${ONEKVM_WEB_DIST_DIR}/codex-tool.js ${ONEKVM_WEB_DIST_DIR}/codex-page.js DESTINATION web)
 else()
-  install(FILES web/dist/page.js web/dist/terminal-tool.js DESTINATION web)
+  install(FILES ${ONEKVM_WEB_DIST_DIR}/page.js ${ONEKVM_WEB_DIST_DIR}/terminal-tool.js DESTINATION web)
 endif()
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/manifest.json" DESTINATION .)
 

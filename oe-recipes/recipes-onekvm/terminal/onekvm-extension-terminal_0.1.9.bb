@@ -8,7 +8,7 @@ ONEKVM_COMPONENT_SRCREV ??= ""
 SRC_URI = "${ONEKVM_COMPONENT_GIT_URI}"
 SRCREV = "${ONEKVM_COMPONENT_SRCREV}"
 
-inherit cmake onekvm-extension
+inherit cmake onekvm-extension onekvm-web
 
 ONEKVM_EXTENSION_ID = "terminal"
 ONEKVM_EXTENSION_API_VERSION = "2"
@@ -19,7 +19,12 @@ EXTRA_OECMAKE += " \
     -DCMAKE_INSTALL_PREFIX=${ONEKVM_EXTENSION_ROOT} \
     -DONEKVM_EXTENSION_VERSION=${PV} \
     -DONEKVM_EXTENSION_ARCH=${TARGET_ARCH} \
+    -DONEKVM_WEB_DIST_DIR=${ONEKVM_WEB_BUILD_DIR}/web/dist \
 "
+
+do_compile:prepend() {
+    onekvm_web_build
+}
 
 RDEPENDS:${PN} += " \
     onekvm-extension-host (>= 0.1.0-r36) \
