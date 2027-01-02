@@ -1,6 +1,7 @@
 {
   "name": "onekvm-extension-terminal",
   "private": true,
+  "packageManager": "pnpm@10.8.0",
   "version": "0.1.9",
   "type": "module",
   "scripts": {

@@ -71,8 +71,8 @@ both browser entrypoints against the UI host's shared runtime contract.
 the OE recipes build them from the same sources:
 
 ```sh
-npm ci
-npm run build:web
+pnpm install --frozen-lockfile
+pnpm run build:web
 cmake -S . -B build -DONEKVM_EXTENSION_VERSION=0.1.9 -DONEKVM_EXTENSION_ARCH=x86_64
 cmake --build build
 ctest --test-dir build --output-on-failure
