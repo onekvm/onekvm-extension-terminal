@@ -29,7 +29,7 @@ set(ARCH "${ONEKVM_EXTENSION_ARCH}")
 configure_file(${MANIFEST} manifest.json @ONLY)
 
 install(TARGETS ${APP} RUNTIME DESTINATION bin)
-# `npm run build:web` writes the browser entrypoints here; package builds
+# `pnpm run build:web` writes the browser entrypoints here; package builds
 # point this at their own build of the same sources.
 set(ONEKVM_WEB_DIST_DIR "${CMAKE_CURRENT_SOURCE_DIR}/web/dist" CACHE PATH
     "Directory with the built browser entrypoints")
